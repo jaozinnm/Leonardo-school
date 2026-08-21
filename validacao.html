@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4a0025" />
+  <title>Leonardo School - Validação de Carteira</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+
+<body data-page="validacao">
+  <div class="validation-shell">
+    <header class="validation-header">
+      <div class="validation-brand">
+        <div class="validation-logo">LS</div>
+        <div>
+          <strong>Leonardo School</strong>
+          <span>Portal de validação acadêmica</span>
+        </div>
+      </div>
+      <div class="validation-secure">CONEXÃO SEGURA</div>
+    </header>
+
+    <main class="validation-container">
+      <div class="validation-breadcrumb">Validação &nbsp;/&nbsp; Carteira estudantil</div>
+
+      <section class="validation-hero">
+        <div class="validation-status-icon" aria-hidden="true">✓</div>
+        <div>
+          <p class="validation-kicker">VERIFICAÇÃO CONCLUÍDA</p>
+          <h1>Carteira de estudante válida</h1>
+          <p>Os dados apresentados correspondem ao registro informado pelo código de validação.</p>
+        </div>
+      </section>
+
+      <section class="validation-card" id="validationCard" aria-label="Resultado da validação">
+        <div class="validation-card-top">
+          <div>
+            <span class="validation-label">DOCUMENTO</span>
+            <h2>Carteira Digital do Estudante</h2>
+          </div>
+          <span class="validation-pill"><i></i> ATIVO</span>
+        </div>
+
+        <div class="validation-edit-notice">Modo de edição demonstrativo ativado. Segure novamente a área da carteira para sair.</div>
+
+        <div class="validation-profile">
+          <div class="validation-avatar" id="validationAvatar">LS</div>
+          <div>
+            <span class="validation-label">ESTUDANTE</span>
+            <h3 id="vFullName">Carregando...</h3>
+            <p id="vCourse">—</p>
+          </div>
+        </div>
+
+        <div class="validation-grid">
+          <div class="validation-field">
+            <span>Matrícula</span>
+            <strong id="vMatricula">—</strong>
+          </div>
+          <div class="validation-field">
+            <span>CPF</span>
+            <strong id="vCpf">—</strong>
+          </div>
+          <div class="validation-field">
+            <span>Instituição</span>
+            <strong id="vInstituicao">—</strong>
+          </div>
+          <div class="validation-field">
+            <span>Campus / Unidade</span>
+            <strong id="vCampus">—</strong>
+          </div>
+          <div class="validation-field">
+            <span>Emissão</span>
+            <strong id="vEmissao">—</strong>
+          </div>
+          <div class="validation-field">
+            <span>Validade</span>
+            <strong id="vValidade">—</strong>
+          </div>
+        </div>
+
+        <div class="validation-proof">
+          <div>
+            <span class="validation-label">CÓDIGO DE VALIDAÇÃO</span>
+            <strong id="vCode">LS-7409-CC-26</strong>
+          </div>
+          <div class="validation-proof-mark">✓</div>
+        </div>
+
+        <div class="validation-footer">
+          <span>Validação online</span>
+          <span id="vTimestamp">—</span>
+        </div>
+      </section>
+
+      <section class="validation-trust">
+        <div class="trust-icon">✓</div>
+        <div>
+          <strong>Registro reconhecido</strong>
+          <p>Esta página apresenta uma conferência visual dos dados da carteira enviada pelo QR Code.</p>
+        </div>
+      </section>
+
+      <p class="validation-disclaimer">
+        Ambiente demonstrativo da Leonardo School. Esta validação faz parte de um protótipo acadêmico e não substitui uma consulta institucional oficial.
+      </p>
+
+      <button class="validation-back" type="button" onclick="history.length > 1 ? history.back() : location.href='perfil.html'">Voltar</button>
+    </main>
+  </div>
+
+  <script>
+    // Os dados são preenchidos pelo app.js. O conteúdo abaixo também funciona
+    // quando a página é aberta diretamente sem parâmetros no QR Code.
+  </script>
+</body>
+</html>
