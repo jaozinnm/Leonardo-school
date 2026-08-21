@@ -57,6 +57,7 @@ function setEditMode(enabled) {
       const value = (el.textContent || "").trim();
       saveProfileValue(key, value);
     });
+    refreshValidationQr();
   }
 }
 
@@ -67,6 +68,7 @@ function bindEditableAutosave() {
       const key = el.dataset.key;
       const value = (el.textContent || "").trim();
       saveProfileValue(key, value);
+      refreshValidationQr();
     });
   });
 }
@@ -103,6 +105,207 @@ function setupLongPressToggle(targetEl) {
   targetEl.addEventListener("touchstart", start, { passive: true });
   targetEl.addEventListener("touchend", cancel);
   targetEl.addEventListener("touchcancel", cancel);
+}
+
+
+
+/* ===========================
+   QR CODE DA CARTEIRA
+   =========================== */
+function getProfileData() {
+  const get = (key, fallback) => loadProfileValue(key) || fallback;
+  return {
+    fullName: get("fullName", getStudentName()),
+    curso: get("curso", "Ciências Contabeis"),
+    matricula: get("matricula", "2025 0838 7409"),
+    validade: get("validade", "Jun 2026"),
+    cpf: get("cpf", "094.595.733-55"),
+    instituicao: get("instituicao", "Leonardo School"),
+    campus: get("campus", "Unidade Recife - Afogados"),
+    emissao: get("emissao", "02/03/2026"),
+    code: "LS-7409-CC-26"
+  };
+}
+
+function buildValidationUrl(data) {
+  const url = new URL("validacao.html", window.location.href);
+  const payload = {
+    nome: data.fullName,
+    curso: data.curso,
+    matricula: data.matricula,
+    validade: data.validade,
+    cpf: data.cpf,
+    instituicao: data.instituicao,
+    campus: data.campus,
+    emissao: data.emissao,
+    codigo: data.code
+  };
+
+  Object.entries(payload).forEach(([key, value]) => {
+    url.searchParams.set(key, value || "");
+  });
+
+  return url.toString();
+}
+
+function refreshValidationQr() {
+  const qr = document.querySelector(".qr-img");
+  if (!qr) return;
+
+  const validationUrl = buildValidationUrl(getProfileData());
+  // Serviço apenas para gerar a imagem do QR durante a simulação.
+  // Em produção, o ideal é usar um gerador local + token assinado no backend.
+  qr.src = "https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=" + encodeURIComponent(validationUrl);
+  qr.dataset.validationUrl = validationUrl;
+}
+
+/* ===========================
+   VALIDAÇÃO - LEITURA DO QR
+   =========================== */
+const VALIDATION_PREFIX = "ls_validation_";
+const VALIDATION_HOLD_MS = 1200;
+
+function getValidationParam(name) {
+  return new URLSearchParams(window.location.search).get(name);
+}
+
+function validationFallback(key, fallback) {
+  const fromUrl = getValidationParam(key);
+  if (fromUrl !== null && fromUrl !== "") return fromUrl;
+
+  const saved = localStorage.getItem(VALIDATION_PREFIX + key);
+  return saved || fallback;
+}
+
+function validationData() {
+  return {
+    fullName: validationFallback("nome", "Estudante"),
+    curso: validationFallback("curso", "Ciências Contabeis"),
+    matricula: validationFallback("matricula", "2025 0838 7409"),
+    validade: validationFallback("validade", "Jun 2026"),
+    cpf: validationFallback("cpf", "094.595.733-55"),
+    instituicao: validationFallback("instituicao", "Leonardo School"),
+    campus: validationFallback("campus", "Unidade Recife - Afogados"),
+    emissao: validationFallback("emissao", "02/03/2026"),
+    code: validationFallback("codigo", "LS-7409-CC-26")
+  };
+}
+
+function initials(name) {
+  const parts = (name || "LS").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "LS";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function fillValidationPage() {
+  const data = validationData();
+  const map = {
+    vFullName: data.fullName,
+    vCourse: data.curso,
+    vMatricula: data.matricula,
+    vCpf: data.cpf,
+    vInstituicao: data.instituicao,
+    vCampus: data.campus,
+    vEmissao: data.emissao,
+    vValidade: data.validade,
+    vCode: data.code
+  };
+
+  Object.entries(map).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  });
+
+  const avatar = document.getElementById("validationAvatar");
+  if (avatar) avatar.textContent = initials(data.fullName);
+
+  const timestamp = document.getElementById("vTimestamp");
+  if (timestamp) {
+    timestamp.textContent = new Intl.DateTimeFormat("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "short"
+    }).format(new Date());
+  }
+}
+
+function saveValidationEditableValues() {
+  const map = {
+    vFullName: "nome",
+    vCourse: "curso",
+    vMatricula: "matricula",
+    vCpf: "cpf",
+    vInstituicao: "instituicao",
+    vCampus: "campus",
+    vEmissao: "emissao",
+    vValidade: "validade"
+  };
+
+  Object.entries(map).forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (el) localStorage.setItem(VALIDATION_PREFIX + key, (el.textContent || "").trim());
+  });
+}
+
+function setValidationEditMode(enabled) {
+  document.body.classList.toggle("validation-edit-mode", enabled);
+
+  const editableIds = [
+    "vFullName", "vCourse", "vMatricula", "vCpf",
+    "vInstituicao", "vCampus", "vEmissao", "vValidade"
+  ];
+
+  editableIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.setAttribute("contenteditable", enabled ? "true" : "false");
+  });
+
+  if (!enabled) saveValidationEditableValues();
+}
+
+function setupValidationLongPress() {
+  const target = document.getElementById("validationCard");
+  if (!target) return;
+
+  let timer = null;
+  let active = false;
+
+  const start = () => {
+    if (active) return;
+    active = true;
+    timer = setTimeout(() => {
+      const enabled = !document.body.classList.contains("validation-edit-mode");
+      setValidationEditMode(enabled);
+      try { navigator.vibrate && navigator.vibrate([20, 30, 20]); } catch {}
+    }, VALIDATION_HOLD_MS);
+  };
+
+  const cancel = () => {
+    active = false;
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+
+  target.addEventListener("mousedown", start);
+  target.addEventListener("mouseup", cancel);
+  target.addEventListener("mouseleave", cancel);
+  target.addEventListener("touchstart", start, { passive: true });
+  target.addEventListener("touchend", cancel);
+  target.addEventListener("touchcancel", cancel);
+}
+
+function bindValidationAutosave() {
+  const editableIds = [
+    "vFullName", "vCourse", "vMatricula", "vCpf",
+    "vInstituicao", "vCampus", "vEmissao", "vValidade"
+  ];
+
+  editableIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("blur", saveValidationEditableValues);
+  });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -157,6 +360,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // aplica valores salvos (se já editaram antes)
     applySavedEditableValues();
     bindEditableAutosave();
+    refreshValidationQr();
 
     // botão expandir detalhes
     const btnExpand = document.getElementById("btnExpand");
@@ -185,6 +389,20 @@ document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && document.body.classList.contains("edit-mode")) {
         setEditMode(false);
+      }
+    });
+  }
+
+  // VALIDAÇÃO: página pública aberta pelo QR Code
+  if (page === "validacao") {
+    fillValidationPage();
+    bindValidationAutosave();
+    setupValidationLongPress();
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("validation-edit-mode")) {
+        setValidationEditMode(false);
+        fillValidationPage();
       }
     });
   }
